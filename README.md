@@ -1,0 +1,75 @@
+# pi-telegram
+
+A long-running pi agent that lives on Telegram. One process, one service:
+a `getUpdates` long-poll loop and one persistent pi `AgentSession` per chat,
+both inside a single Node daemon. No inbound port, no webhook, no public host.
+
+```
+your Telegram ──► Telegram servers ──► daemon (VM, systemd)
+                                          ├─ poll loop  (outbound HTTPS)
+                                          └─ AgentSession (in-process)
+                                               ├─ model API
+                                               ├─ tools on the VM
+                                               └─ history → JSONL on disk
+```
+
+## Behaviour
+
+| Input | Effect |
+|---|---|
+| any text | prompt to the agent; streams into one live message, then the formatted answer |
+| message mid-run | steers the running turn instead of racing it |
+| `/new` | dispose the session, drop history, start fresh |
+| `/status` | model, thinking level, session file, message count, tool count |
+| `/abort` | stop the running turn |
+| `/help`, `/start` | command list |
+| any other user | silently ignored (allowlist) |
+
+- One session per chat, persisted with `SessionManager` → survives restarts.
+- Built-ins loaded like the CLI: `codemode`, `tool_search`, MCP (`~/.pi/agent/mcp.json`, e.g. amem).
+- Persona: Antaboga, appended to pi's default system prompt (`src/persona.ts`).
+- Secrets never leave the VM: the token comes from systemd's `EnvironmentFile`.
+
+## Setup (on the VM)
+
+```bash
+git clone <this repo> ~/pi-telegram && cd ~/pi-telegram
+npm ci && npm run build
+cp .env.example .env && $EDITOR .env     # token + your user id
+```
+
+Model credentials must exist on the VM for the `ubuntu` user (same as a normal pi install):
+run `pi` once interactively and log in, or set the provider API key env var in `.env`.
+
+## Run
+
+Foreground (smoke test):
+
+```bash
+npm start
+```
+
+As a service:
+
+```bash
+bash deploy/install.sh
+systemctl --user status pi-telegram     # note: unit name is pi-telegram
+journalctl --user -u pi-telegram -f
+```
+
+`deploy/install.sh` builds, creates the workspace, writes the unit with the
+resolved `node` path, then `enable --now`. It needs `loginctl enable-linger $USER`
+once so the service survives logout.
+
+## Layout
+
+```
+src/config.ts    env + allowlist parsing (fails closed)
+src/telegram.ts  Bot API client: getUpdates, send/edit, 429/5xx retry
+src/format.ts    markdown → Telegram HTML, fence-aware chunking
+src/stream.ts    throttled live-message editing, final render
+src/agent.ts     Chat: session lifecycle, per-chat queue, steering
+src/persona.ts   Antaboga system-prompt block
+src/main.ts      poll loop, routing, commands
+deploy/          systemd unit + installer
+```

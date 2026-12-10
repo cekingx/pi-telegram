@@ -1,0 +1,17 @@
+[Unit]
+Description=pi-telegram — pi AgentSession on Telegram (Antaboga)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/pi-telegram
+EnvironmentFile=%h/pi-telegram/.env
+ExecStart=__NODE__ %h/pi-telegram/dist/main.js
+Restart=always
+RestartSec=3
+KillMode=mixed
+TimeoutStopSec=20
+
+[Install]
+WantedBy=default.target
