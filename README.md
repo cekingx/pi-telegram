@@ -46,8 +46,11 @@ run `pi` once interactively and log in, or set the provider API key env var in `
 Foreground (smoke test):
 
 ```bash
-npm start
+npm start        # → AMEM_HOOK_GATE=off:grade node dist/main.js
 ```
+
+`npm start` and `npm run dev` already carry `AMEM_HOOK_GATE=off:grade`, so the
+AMem hook grades but never blocks this process's tool calls.
 
 As a service:
 

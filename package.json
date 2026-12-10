@@ -8,8 +8,8 @@
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "start": "node dist/main.js",
-    "dev": "tsc -p tsconfig.json && node dist/main.js"
+    "start": "AMEM_HOOK_GATE=off:grade node dist/main.js",
+    "dev": "tsc -p tsconfig.json && AMEM_HOOK_GATE=off:grade node dist/main.js"
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "^1.9.0"
