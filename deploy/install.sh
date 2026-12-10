@@ -25,7 +25,8 @@ echo "    $workspace"
 
 echo "==> unit"
 mkdir -p "$unit_dir"
-sed "s|__NODE__|$node_bin|" "$repo/deploy/pi-telegram.service" > "$unit"
+sed -e "s|__NODE__|$node_bin|" -e "s|__REPO__|$repo|" \
+  "$repo/deploy/pi-telegram.service" > "$unit"
 
 systemctl --user daemon-reload
 systemctl --user enable --now pi-telegram.service

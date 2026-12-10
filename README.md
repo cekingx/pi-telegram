@@ -33,7 +33,7 @@ your Telegram ──► Telegram servers ──► daemon (VM, systemd)
 ## Setup (on the VM)
 
 ```bash
-git clone <this repo> ~/pi-telegram && cd ~/pi-telegram
+git clone <this repo> && cd <repo>   # any path; install.sh bakes the real one into the unit
 npm ci && npm run build
 cp .env.example .env && $EDITOR .env     # token + your user id
 ```

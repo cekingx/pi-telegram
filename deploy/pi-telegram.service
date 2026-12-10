@@ -5,9 +5,9 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/pi-telegram
-EnvironmentFile=%h/pi-telegram/.env
-ExecStart=__NODE__ %h/pi-telegram/dist/main.js
+WorkingDirectory=__REPO__
+EnvironmentFile=__REPO__/.env
+ExecStart=__NODE__ __REPO__/dist/main.js
 Restart=always
 RestartSec=3
 KillMode=mixed
