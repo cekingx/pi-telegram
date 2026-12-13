@@ -65,6 +65,10 @@ export class Telegram {
 		throw new Error(`telegram ${res.status} on ${method}: ${body?.description ?? "unknown"}`);
 	}
 
+	setMyCommands(commands: { command: string; description: string }[]): Promise<true> {
+		return this.call<true>("setMyCommands", { commands });
+	}
+
 	getUpdates(offset: number, timeoutSec = 50): Promise<Update[]> {
 		return this.call<Update[]>("getUpdates", {
 			offset,

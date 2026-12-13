@@ -6,13 +6,17 @@ import { Telegram, type Update } from "./telegram.js";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+const COMMANDS = [
+	{ command: "new", description: "Start a fresh conversation" },
+	{ command: "status", description: "Show model and session status" },
+	{ command: "abort", description: "Stop the running turn" },
+	{ command: "help", description: "Show available commands" },
+];
+
 const HELP = [
 	"<b>Antaboga</b> — pi agent on Telegram",
 	"",
-	"<code>/new</code> — drop this conversation, start fresh",
-	"<code>/status</code> — model, session file, message count",
-	"<code>/abort</code> — stop the running turn",
-	"<code>/help</code> — this list",
+	...COMMANDS.map(({ command, description }) => `<code>/${command}</code> — ${description}`),
 	"",
 	"Anything else is a prompt to the agent.",
 ].join("\n");
@@ -25,6 +29,9 @@ async function main(): Promise<void> {
 	const me = await tg.me();
 	console.log(`pi-telegram up as @${me.username ?? me.id} | workspace ${cfg.workspace} | state ${cfg.stateDir}`);
 	console.log(`allowlist: ${[...cfg.allowedUserIds].join(", ")}`);
+	void tg.setMyCommands(COMMANDS).catch(() => {
+		console.warn("Telegram command menu registration failed; typed commands still work");
+	});
 
 	const offsetFile = path.join(cfg.stateDir, "offset.json");
 	let offset = 0;
