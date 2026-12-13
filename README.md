@@ -27,6 +27,8 @@ your Telegram ──► Telegram servers ──► daemon (VM, systemd)
 
 - One session per chat, persisted with `SessionManager` → survives restarts.
 - Built-ins loaded like the CLI: `codemode`, `tool_search`, MCP (`~/.pi/agent/mcp.json`, e.g. amem).
+- Skills from this repo's `.pi/skills/` are loaded into every chat (`telegram-format`:
+  what the renderer emits, what Telegram rejects). User skills still load too.
 - Persona: Antaboga, appended to pi's default system prompt (`src/persona.ts`).
 - Secrets never leave the VM: the token comes from systemd's `EnvironmentFile`.
 

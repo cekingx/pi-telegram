@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
 	createAgentSession,
 	createCodemodeExtension,
@@ -105,10 +106,13 @@ export class Chat {
 		await fs.mkdir(this.cfg.workspace, { recursive: true });
 
 		// Same built-ins the CLI loads: codemode + tool search + MCP (e.g. amem).
+		// Skills shipped in this repo travel with the deploy: the session cwd is the
+		// VM workspace, so repo skills must be added explicitly, not discovered.
 		const loader = new DefaultResourceLoader({
 			cwd: this.cfg.workspace,
 			agentDir: getAgentDir(),
 			extensionFactories: [createCodemodeExtension(), createToolSearchExtension(), createMcpExtension()],
+			additionalSkillPaths: [fileURLToPath(new URL("../.pi/skills", import.meta.url))],
 			appendSystemPromptOverride: (base) => [...base, ANTABOGA],
 		});
 		await loader.reload();
