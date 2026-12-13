@@ -23,6 +23,8 @@ your Telegram ──► Telegram servers ──► daemon (VM, systemd)
 | `/status` | model, thinking level, session file, message count, tool count |
 | `/abort` | stop the running turn |
 | `/help`, `/start` | command list |
+| `/reviewon HH:MM` | opt in to a daily review at that time (WIB, allowlisted private chat) |
+| `/reviewoff` | pause daily review |
 | any other user | silently ignored (allowlist) |
 
 - One session per chat, persisted with `SessionManager` → survives restarts.
@@ -31,6 +33,29 @@ your Telegram ──► Telegram servers ──► daemon (VM, systemd)
   what the renderer emits, what Telegram rejects). User skills still load too.
 - Persona: Antaboga, appended to pi's default system prompt (`src/persona.ts`).
 - Secrets never leave the VM: the token comes from systemd's `EnvironmentFile`.
+
+## Daily review
+
+Put a user-approved deck in `review-deck.json` in the bot state directory (`AGENT_STATE_DIR`).
+Each card has a stable lowercase ID and a vault-relative source. The bot reads the deck, not the vault.
+
+```json
+[
+  {
+    "id": "example",
+    "question": "Why practice recalling before rereading?",
+    "answer": "It shows what you can remember without looking at the source.",
+    "source": "4_main-notes/Example.md"
+  }
+]
+```
+
+Reminders are off until enabled. Reply to the question to see the reference answer, then
+reply to that answer with `easy` (review in 7 days) or `hard` (review tomorrow).
+There is at most one scheduled send attempt per chat per WIB day. Missed minutes and
+unacknowledged sends are not retried. Review state is stored in `review-state.json`.
+
+Run the review tests after building with `node --test test/review.test.mjs`.
 
 ## Setup (on the VM)
 

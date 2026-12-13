@@ -8,6 +8,7 @@ export interface Update {
 		message_id: number;
 		from?: { id: number; is_bot?: boolean; username?: string; first_name?: string };
 		chat: { id: number; type: string };
+		reply_to_message?: { message_id: number };
 		text?: string;
 		date: number;
 	};
@@ -29,14 +30,19 @@ export class Telegram {
 		this.base = `https://api.telegram.org/bot${token}`;
 	}
 
+	private request(method: string, params: Record<string, unknown>, signal?: AbortSignal): Promise<Response> {
+		return fetch(`${this.base}/${method}`, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify(params),
+			...(signal ? { signal } : {}),
+		});
+	}
+
 	async call<T>(method: string, params: Record<string, unknown> = {}, attempt = 0): Promise<T> {
 		let res: Response;
 		try {
-			res = await fetch(`${this.base}/${method}`, {
-				method: "POST",
-				headers: { "content-type": "application/json" },
-				body: JSON.stringify(params),
-			});
+			res = await this.request(method, params);
 		} catch (err) {
 			if (attempt >= 4) throw err;
 			await sleep(1000 * 2 ** attempt);
@@ -75,6 +81,22 @@ export class Telegram {
 			timeout: timeoutSec,
 			allowed_updates: ["message"],
 		});
+	}
+
+	async sendOnce(chatId: number, html: string): Promise<number> {
+		try {
+			const response = await this.request("sendMessage", {
+				chat_id: chatId,
+				text: html,
+				parse_mode: "HTML",
+				link_preview_options: { is_disabled: true },
+			}, AbortSignal.timeout(10_000));
+			const body = await response.json() as { ok: boolean; result?: { message_id: number } };
+			if (response.ok && body.ok && body.result && Number.isSafeInteger(body.result.message_id)) return body.result.message_id;
+		} catch {
+			// Transport errors can embed the bot-token URL; report only the outcome.
+		}
+		throw new Error("Telegram did not acknowledge sendMessage");
 	}
 
 	async send(chatId: number, html: string, replyTo?: number): Promise<number> {

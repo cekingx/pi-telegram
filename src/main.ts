@@ -2,6 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { Chat } from "./agent.js";
 import { loadConfig } from "./config.js";
+import { DailyReview } from "./review.js";
+import { ReviewStore } from "./review-store.js";
 import { Telegram, type Update } from "./telegram.js";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -11,6 +13,8 @@ const COMMANDS = [
 	{ command: "status", description: "Show model and session status" },
 	{ command: "abort", description: "Stop the running turn" },
 	{ command: "help", description: "Show available commands" },
+	{ command: "reviewon", description: "Enable daily review: /reviewon HH:MM (WIB)" },
+	{ command: "reviewoff", description: "Pause daily review" },
 ];
 
 const HELP = [
@@ -32,6 +36,11 @@ async function main(): Promise<void> {
 	void tg.setMyCommands(COMMANDS).catch(() => {
 		console.warn("Telegram command menu registration failed; typed commands still work");
 	});
+
+	const reviews = new DailyReview(new ReviewStore(cfg.stateDir), cfg.allowedUserIds, (id, html) => tg.sendOnce(id, html));
+	const tickReviews = () => void reviews.tick().catch(() => console.warn("Daily review tick failed"));
+	tickReviews();
+	setInterval(tickReviews, 15_000).unref();
 
 	const offsetFile = path.join(cfg.stateDir, "offset.json");
 	let offset = 0;
@@ -70,6 +79,13 @@ async function main(): Promise<void> {
 		}
 
 		const text = msg.text.trim();
+		if (await reviews.handle({
+			chatId: msg.chat.id, chatType: msg.chat.type, userId: from.id, text,
+			replyTo: msg.reply_to_message?.message_id,
+		}).catch(() => {
+			console.warn("Daily review reply could not be processed");
+			return true;
+		})) return;
 		const chat = chatFor(msg.chat.id);
 
 		if (text === "/new") {
