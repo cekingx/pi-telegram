@@ -37,6 +37,7 @@ export class DailyReview {
 		private readonly allowed: ReadonlySet<number>,
 		private readonly sendOnce: SendOnce,
 		private readonly warn: (message: string) => void = console.warn,
+		private readonly info: (message: string) => void = console.info,
 	) {}
 
 	private serial<T>(work: () => Promise<T>): Promise<T> {
@@ -71,6 +72,7 @@ export class DailyReview {
 				if (off) delete chat.pending;
 				state[msg.chatId] = chat;
 				await this.store.save(state);
+				this.info(off ? `Daily review paused chat=${msg.chatId}` : `Daily review enabled chat=${msg.chatId} time=${time} WIB`);
 				await this.sendOnce(msg.chatId, off ? "Review reminders paused." : "Review reminders enabled for " + time + " WIB.");
 				return true;
 			}
@@ -87,6 +89,7 @@ export class DailyReview {
 				existing.due[pending.cardId] = due;
 				delete existing.pending;
 				await this.store.save(state);
+				this.info(`Daily review rated chat=${msg.chatId} card=${pending.cardId} rating=${rating} next=${due}`);
 				await this.sendOnce(msg.chatId, "Next review: " + due + ".");
 				return true;
 			}
@@ -121,7 +124,10 @@ export class DailyReview {
 					const due = (id: string) => Object.hasOwn(chat.due, id) ? chat.due[id] ?? "" : "";
 					const card = deck.filter(({ id }) => due(id) <= day)
 						.sort((a, b) => due(a.id).localeCompare(due(b.id)))[0];
-					if (!card) continue;
+					if (!card) {
+						this.info(`Daily review skipped chat=${chatId} time=${time} reason=no-card-due`);
+						continue;
+					}
 					// Claim before dispatch: a missing acknowledgment must not trigger a resend.
 					chat.lastAttempt = day;
 					await this.store.save(state);
@@ -130,8 +136,9 @@ export class DailyReview {
 							escape(card.question) + "\n\nReply to this message to see the reference answer.");
 						chat.pending = { cardId: card.id, messageId, stage: "answer" };
 						await this.store.save(state);
+						this.info(`Daily review sent chat=${chatId} card=${card.id} messageId=${messageId}`);
 					} catch {
-						this.warn("Review delivery or acknowledgment incomplete; the scheduled attempt will not be repeated.");
+						this.warn(`Daily review delivery failed chat=${chatId} card=${card.id}; the scheduled attempt will not be repeated.`);
 					}
 				}
 			});

@@ -21,7 +21,7 @@ async function fixture(t) {
 	]));
 	const sent = [];
 	const mock = async (id, text) => (sent.push({ id, text }), sent.length);
-	const service = (transport = mock, ids = [7]) => new DailyReview(store, new Set(ids), transport, () => {});
+	const service = (transport = mock, ids = [7]) => new DailyReview(store, new Set(ids), transport, () => {}, () => {});
 	return { store, sent, mock, service };
 }
 
